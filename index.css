@@ -1,0 +1,48 @@
+:root {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  color: #18343a;
+  background: #f3f7f7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #17343a;
+  --muted: #71858a;
+  --line: #dfe9e9;
+  --paper: #fff;
+  --green: #087477;
+  --green-dark: #104c54;
+  --soft-green: #e8f4f3;
+  --amber: #c88337;
+  --red: #c85c4f;
+  --blue: #4a7ca2;
+  --focus: #087477;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #f3f7f7;
+}
+
+button, input, select, textarea { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid #72c6c3;
+  outline-offset: 2px;
+}
+
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3, strong { font-family: "Segoe UI", Arial, sans-serif; }
+::selection { color: #fff; background: #087477; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
