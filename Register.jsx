@@ -58,6 +58,7 @@ export default function Register({ onAuthenticated, onChangeMode }) {
             <select name="role" value={form.role} onChange={updateField}>
               <option value="Resident">Resident</option>
               <option value="Volunteer">Volunteer</option>
+              <option value="Manager">Manager (requires approval)</option>
             </select>
           </label>
           <label className="field">
