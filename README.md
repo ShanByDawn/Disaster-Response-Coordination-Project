@@ -29,14 +29,18 @@ You need Node.js 20.19 or newer, npm, and a MongoDB instance.
    `http://localhost:5173`). The API is at `http://localhost:5000`; its health
    check is `http://localhost:5000/api/health`.
 
-New accounts can register as residents or volunteers. For a local class demo,
-create a manager account by registering normally, then changing that user's
-`role` field to `Manager` in the local MongoDB `users` collection using MongoDB
-Compass. Public registration intentionally cannot grant manager permissions.
+New accounts can register as residents, volunteers, or request Manager access.
+Manager requests create Resident accounts with limited permissions until an
+existing Manager approves them from the **Manager requests** page. After
+approval, the new Manager should sign out and back in to load their updated
+permissions. To bootstrap the first Manager for a local class demo, register
+normally, then change that user's `role` field to `Manager` in the local MongoDB
+`users` collection using MongoDB Compass.
 
 ## Features
 
 - Password-hashed accounts, JWT sign-in, and role-based API access.
+- Manager access requests with approval restricted to existing Managers.
 - Incident reports with type, location, priority, description, status, and
   search/filter controls.
 - Manager-created volunteer tasks linked to an incident; assigned volunteers
@@ -65,7 +69,8 @@ npm test
 npm run build
 ```
 
-The test command covers the server-side role gate. Before presenting, also
+The test command covers server-side role gates and Manager registration
+approval. Before presenting, also
 manually verify registration, sign-in, incident submission, manager status
 updates, assigned volunteer task progress, and supply count changes against
 your own local MongoDB data.
