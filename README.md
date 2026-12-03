@@ -39,16 +39,47 @@ normally, then change that user's `role` field to `Manager` in the local MongoDB
 
 ## Features
 
-- Password-hashed accounts, JWT sign-in, and role-based API access.
-- Manager access requests with approval restricted to existing Managers.
-- Incident reports with type, location, priority, description, status, and
-  search/filter controls.
-- Manager-created volunteer tasks linked to an incident; assigned volunteers
-  can update their task progress.
-- Manager-maintained supply inventory with non-negative quantities and
-  availability status.
-- React Router page navigation, dashboard summary, responsive layouts,
-  keyboard focus styles, labels, and clear validation/error messages.
+### Accounts and response coordination
+
+1. **User accounts and access levels**  
+   Register, sign in, and sign out as a Resident, Volunteer, or Manager.
+   Manager access requires approval from an existing Manager. Passwords are
+   hashed, and API routes enforce role permissions.
+
+2. **Incident reporting**  
+   Residents and volunteers can report an incident type, location, priority,
+   title, and description. Managers can update report status. Reports are saved
+   in MongoDB and can be linked to tasks. This demo does not contact emergency
+   services.
+
+3. **Volunteer task management**  
+   Managers create tasks, link them to incidents, and optionally assign
+   volunteers. Assigned volunteers can update task progress.
+
+### Operations and overview
+
+4. **Supply tracking**  
+   Managers record supply category, quantity, availability, and storage
+   location, and adjust inventory counts. Supply totals appear on the
+   dashboard. The app does not track shelter occupancy or shelter locations.
+
+5. **Incident search and filters**  
+   Search report titles, locations, and descriptions. Filter reports by
+   incident type, status, and priority.
+
+6. **Main dashboard**  
+   View active and high-priority incidents, open and completed tasks, tracked
+   supply units, report totals, and recent reports in one place.
+
+### Quality and usability
+
+7. **Validation and error messages**  
+   Forms check required fields and input limits. The app displays API errors
+   and success messages, with validation in both the browser and backend.
+
+8. **Responsive and accessible interface**  
+   The layout adapts to smaller screens and includes labeled controls, keyboard
+   focus indicators, and screen-reader labels.
 
 ## API development tools
 
