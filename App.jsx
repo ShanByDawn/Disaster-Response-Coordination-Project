@@ -11,6 +11,7 @@ import {
 import { apiRequest } from "./api.js";
 import Dashboard from "./Dashboard.jsx";
 import Login from "./Login.jsx";
+import ManagerRequests from "./ManagerRequests.jsx";
 import Register from "./Register.jsx";
 import Reports from "./Reports.jsx";
 import Resources from "./Resources.jsx";
@@ -69,20 +70,25 @@ export default function App() {
   const [tasks, setTasks] = useState([]);
   const [resources, setResources] = useState([]);
   const [volunteers, setVolunteers] = useState([]);
+  const [managerRequests, setManagerRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const refreshData = useCallback(async () => {
     if (!session?.token) return;
-    const [reportResult, taskResult, resourceResult] = await Promise.all([
+    const [reportResult, taskResult, resourceResult, managerRequestResult] = await Promise.all([
       apiRequest("/reports", { token: session.token }),
       apiRequest("/tasks", { token: session.token }),
       apiRequest("/resources", { token: session.token }),
+      session.user.role === "Manager"
+        ? apiRequest("/auth/manager-requests", { token: session.token })
+        : Promise.resolve({ requests: [] }),
     ]);
     setReports(reportResult.reports);
     setTasks(taskResult.tasks);
     setResources(resourceResult.resources);
+    setManagerRequests(managerRequestResult.requests);
 
     if (session.user.role === "Manager") {
       const volunteerResult = await apiRequest("/auth/volunteers", {
@@ -119,7 +125,13 @@ export default function App() {
     setSession(newSession);
     navigate("/", { replace: true });
     setError("");
-    setNotice(`Welcome, ${result.user.name}.`);
+    const authNotice =
+      result.user.managerRequestStatus === "Pending"
+        ? "Your Manager access request is pending approval. You can use Resident features in the meantime."
+        : result.user.managerRequestStatus === "Rejected"
+          ? "Your Manager access request was not approved. You are signed in as a Resident."
+          : `Welcome, ${result.user.name}.`;
+    setNotice(authNotice);
   }
 
   function handleLogout() {
@@ -130,6 +142,7 @@ export default function App() {
     setTasks([]);
     setResources([]);
     setVolunteers([]);
+    setManagerRequests([]);
     setNotice("");
     setError("");
   }
@@ -180,6 +193,7 @@ export default function App() {
     reports,
     tasks,
     resources,
+    managerRequests,
     user,
     volunteers,
     onCreateReport: (body) =>
@@ -200,7 +214,24 @@ export default function App() {
       sendMutation(`/resources/${id}`, "PUT", body, "Supply count updated."),
     onDeleteResource: (id) =>
       sendMutation(`/resources/${id}`, "DELETE", undefined, "Supply record removed."),
+    onReviewManagerRequest: (id, action) =>
+      sendMutation(
+        `/auth/manager-requests/${id}`,
+        "PATCH",
+        { action },
+        action === "approve"
+          ? "Manager access approved."
+          : "Manager access request rejected.",
+      ),
   };
+
+  const visibleNavigation =
+    user.role === "Manager"
+      ? [
+          ...navigation,
+          { id: "manager-requests", path: "/manager-requests", label: "Manager requests", symbol: "✓" },
+        ]
+      : navigation;
 
   return (
     <div className="app-shell">
@@ -225,7 +256,7 @@ export default function App() {
         <aside className="sidebar" aria-label="Main navigation">
           <p className="sidebar-label">Workspace</p>
           <nav className="side-nav">
-            {navigation.map((item) => (
+            {visibleNavigation.map((item) => (
               <NavLink
                 className={({ isActive }) =>
                   isActive ? "side-nav-link is-active" : "side-nav-link"
@@ -267,6 +298,16 @@ export default function App() {
               <Route path="/reports" element={<Reports {...pageProps} />} />
               <Route path="/tasks" element={<Tasks {...pageProps} />} />
               <Route path="/resources" element={<Resources {...pageProps} />} />
+              <Route
+                path="/manager-requests"
+                element={
+                  user.role === "Manager" ? (
+                    <ManagerRequests {...pageProps} />
+                  ) : (
+                    <Navigate to="/" replace />
+                  )
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
