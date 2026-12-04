@@ -15,14 +15,14 @@ const roleMiddleware = require("../middleware/roleMiddleware");
 // Create a new task (Manager only)
 router.post("/", authMiddleware, roleMiddleware("Manager"), createTask);
 
-// Get all tasks
-router.get("/", authMiddleware, getTasks);
+// Managers can view all tasks; volunteers can view only their assignments.
+router.get("/", authMiddleware, roleMiddleware("Manager", "Volunteer"), getTasks);
 
-// Get a single task by ID
-router.get("/:id", authMiddleware, getTaskById);
+// Managers and volunteers can view a task they are allowed to access.
+router.get("/:id", authMiddleware, roleMiddleware("Manager", "Volunteer"), getTaskById);
 
 // Update a task
-router.put("/:id", authMiddleware, updateTask);
+router.put("/:id", authMiddleware, roleMiddleware("Manager", "Volunteer"), updateTask);
 
 // Delete a task (Manager only)
 router.delete("/:id", authMiddleware, roleMiddleware("Manager"), deleteTask);
