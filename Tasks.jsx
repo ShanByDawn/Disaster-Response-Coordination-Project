@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 const progressOptions = ["Pending", "In Progress", "Completed"];
 
@@ -48,7 +49,7 @@ function NewTaskForm({ reports, volunteers, onCreate }) {
           <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required minLength={5} maxLength={500} rows="2" placeholder="Add brief, clear instructions." />
         </label>
       </div>
-      {reports.length === 0 && <p className="inline-hint">Submit an incident report before creating a related task.</p>}
+      {reports.length === 0 && <p className="inline-hint">Submit an <Link to="/reports">incident report</Link> before creating a related task.</p>}
       {volunteers.length === 0 && <p className="inline-hint">No volunteer accounts are registered yet. You can create this task unassigned.</p>}
       <div className="form-actions"><button className="button" disabled={reports.length === 0}>Create task</button></div>
     </form>
@@ -87,8 +88,8 @@ export default function Tasks({ tasks, reports, volunteers, user, onCreateTask, 
         {visibleTasks.length === 0 ? (
           <div className="empty-state empty-state--inline">
             <span className="empty-symbol" aria-hidden="true">▤</span>
-            <strong>No tasks have been created</strong>
-            <span>Assignments will be listed here once a manager adds them.</span>
+            <strong>{isManager ? "No tasks have been created" : "No tasks assigned yet"}</strong>
+            <span>{isManager ? "Create an assignment above to get started." : "Your assignments will appear here once a manager assigns them."}</span>
           </div>
         ) : (
           <div className="task-list">
