@@ -14,18 +14,35 @@ import Login from "./Login.jsx";
 import ManagerRequests from "./ManagerRequests.jsx";
 import Register from "./Register.jsx";
 import Reports from "./Reports.jsx";
+import ResidentTasks from "./ResidentTasks.jsx";
 import Resources from "./Resources.jsx";
 import Tasks from "./Tasks.jsx";
 
 const SESSION_KEY = "respondly-session";
 const PREVIOUS_SESSION_KEY = "fieldlink-session";
 
-const navigation = [
+const sharedNavigation = [
   { id: "dashboard", path: "/", label: "Overview", symbol: "⌂" },
   { id: "reports", path: "/reports", label: "Incidents", symbol: "◎" },
-  { id: "tasks", path: "/tasks", label: "Volunteer tasks", symbol: "▤" },
-  { id: "resources", path: "/resources", label: "Supplies", symbol: "▦" },
 ];
+
+const navigationByRole = {
+  Resident: [
+    ...sharedNavigation,
+    { id: "resident-tasks", path: "/resident-tasks", label: "Resident tasks", symbol: "＋" },
+  ],
+  Volunteer: [
+    ...sharedNavigation,
+    { id: "tasks", path: "/tasks", label: "Volunteer tasks", symbol: "▤" },
+  ],
+  Manager: [
+    ...sharedNavigation,
+    { id: "tasks", path: "/tasks", label: "Volunteer tasks", symbol: "▤" },
+    { id: "resident-tasks", path: "/resident-tasks", label: "Resident tasks", symbol: "＋" },
+    { id: "resources", path: "/resources", label: "Supplies", symbol: "▦" },
+    { id: "manager-requests", path: "/manager-requests", label: "Manager requests", symbol: "✓" },
+  ],
+};
 
 function Toast({ type, message, onDismiss }) {
   const isError = type === "error";
@@ -68,6 +85,7 @@ export default function App() {
   const [session, setSession] = useState(readSession);
   const [reports, setReports] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [residentTasks, setResidentTasks] = useState([]);
   const [resources, setResources] = useState([]);
   const [volunteers, setVolunteers] = useState([]);
   const [managerRequests, setManagerRequests] = useState([]);
@@ -77,20 +95,28 @@ export default function App() {
 
   const refreshData = useCallback(async () => {
     if (!session?.token) return;
-    const [reportResult, taskResult, resourceResult, managerRequestResult] = await Promise.all([
+    const isResident = session.user.role === "Resident";
+    const isManager = session.user.role === "Manager";
+    const [reportResult, taskResult, resourceResult, managerRequestResult, residentTaskResult] = await Promise.all([
       apiRequest("/reports", { token: session.token }),
-      apiRequest("/tasks", { token: session.token }),
+      isResident
+        ? Promise.resolve({ tasks: [] })
+        : apiRequest("/tasks", { token: session.token }),
       apiRequest("/resources", { token: session.token }),
-      session.user.role === "Manager"
+      isManager
         ? apiRequest("/auth/manager-requests", { token: session.token })
         : Promise.resolve({ requests: [] }),
+      isManager || isResident
+        ? apiRequest("/resident-tasks", { token: session.token })
+        : Promise.resolve({ residentTasks: [] }),
     ]);
     setReports(reportResult.reports);
     setTasks(taskResult.tasks);
     setResources(resourceResult.resources);
     setManagerRequests(managerRequestResult.requests);
+    setResidentTasks(residentTaskResult.residentTasks);
 
-    if (session.user.role === "Manager") {
+    if (isManager) {
       const volunteerResult = await apiRequest("/auth/volunteers", {
         token: session.token,
       });
@@ -125,6 +151,7 @@ export default function App() {
     setSession(newSession);
     navigate("/", { replace: true });
     setError("");
+
     const authNotice =
       result.user.managerRequestStatus === "Pending"
         ? "Your Manager access request is pending approval. You can use Resident features in the meantime."
@@ -140,6 +167,7 @@ export default function App() {
     setSession(null);
     setReports([]);
     setTasks([]);
+    setResidentTasks([]);
     setResources([]);
     setVolunteers([]);
     setManagerRequests([]);
@@ -161,11 +189,6 @@ export default function App() {
     }
   }
 
-  function navigateTo(page) {
-    const destination = page === "dashboard" ? "/" : `/${page}`;
-    navigate(destination);
-  }
-
   if (session && ["/login", "/register"].includes(location.pathname)) {
     return <Navigate to="/" replace />;
   }
@@ -182,16 +205,20 @@ export default function App() {
     );
   }
 
+  function navigateTo(page) {
+    navigate(page === "dashboard" ? "/" : `/${page}`);
+  }
+
   const { token, user } = session;
   const sendMutation = (path, method, body, successMessage) =>
     runMutation(
       () => apiRequest(path, { method, body, token }),
       successMessage,
     );
-
   const pageProps = {
     reports,
     tasks,
+    residentTasks,
     resources,
     managerRequests,
     user,
@@ -208,6 +235,15 @@ export default function App() {
       sendMutation(`/tasks/${id}`, "PUT", body, "Task progress updated."),
     onDeleteTask: (id) =>
       sendMutation(`/tasks/${id}`, "DELETE", undefined, "Task removed."),
+    onCreateResidentTask: (body) =>
+      sendMutation("/resident-tasks", "POST", body, "Help request submitted."),
+    onUpdateResidentTask: (id, body) =>
+      sendMutation(
+        `/resident-tasks/${id}`,
+        "PATCH",
+        body,
+        "Resident request status updated.",
+      ),
     onCreateResource: (body) =>
       sendMutation("/resources", "POST", body, "Supply record added."),
     onUpdateResource: (id, body) =>
@@ -224,14 +260,11 @@ export default function App() {
           : "Manager access request rejected.",
       ),
   };
+  const visibleNavigation = navigationByRole[user.role] || sharedNavigation;
 
-  const visibleNavigation =
-    user.role === "Manager"
-      ? [
-          ...navigation,
-          { id: "manager-requests", path: "/manager-requests", label: "Manager requests", symbol: "✓" },
-        ]
-      : navigation;
+  function navigateTo(page) {
+    navigate(page === "dashboard" ? "/" : `/${page}`);
+  }
 
   return (
     <div className="app-shell">
@@ -265,9 +298,7 @@ export default function App() {
                 to={item.path}
                 end={item.path === "/"}
               >
-                <span className="nav-symbol" aria-hidden="true">
-                  {item.symbol}
-                </span>
+                <span className="nav-symbol" aria-hidden="true">{item.symbol}</span>
                 {item.label}
               </NavLink>
             ))}
@@ -284,28 +315,47 @@ export default function App() {
             <strong>Training project:</strong> This site does not contact emergency
             services. For immediate danger, call your local emergency number.
           </div>
-          {error && (
-            <Toast type="error" message={error} onDismiss={() => setError("")} />
-          )}
-          {notice && (
-            <Toast type="success" message={notice} onDismiss={() => setNotice("")} />
-          )}
+          {error && <Toast type="error" message={error} onDismiss={() => setError("")} />}
+          {notice && <Toast type="success" message={notice} onDismiss={() => setNotice("")} />}
           {loading ? (
             <div className="loading-state" role="status">Loading your coordination data…</div>
           ) : (
             <Routes>
-              <Route path="/" element={<Dashboard {...pageProps} onNavigate={navigateTo} />} />
+              <Route
+                path="/"
+                element={<Dashboard {...pageProps} onNavigate={navigateTo} />}
+              />
               <Route path="/reports" element={<Reports {...pageProps} />} />
-              <Route path="/tasks" element={<Tasks {...pageProps} />} />
-              <Route path="/resources" element={<Resources {...pageProps} />} />
+              <Route
+                path="/tasks"
+                element={
+                  user.role === "Volunteer" || user.role === "Manager"
+                    ? <Tasks {...pageProps} />
+                    : <Navigate to="/" replace />
+                }
+              />
+              <Route
+                path="/resident-tasks"
+                element={
+                  user.role === "Resident" || user.role === "Manager"
+                    ? <ResidentTasks {...pageProps} />
+                    : <Navigate to="/" replace />
+                }
+              />
+              <Route
+                path="/resources"
+                element={
+                  user.role === "Manager"
+                    ? <Resources {...pageProps} />
+                    : <Navigate to="/" replace />
+                }
+              />
               <Route
                 path="/manager-requests"
                 element={
-                  user.role === "Manager" ? (
-                    <ManagerRequests {...pageProps} />
-                  ) : (
-                    <Navigate to="/" replace />
-                  )
+                  user.role === "Manager"
+                    ? <ManagerRequests {...pageProps} />
+                    : <Navigate to="/" replace />
                 }
               />
               <Route path="*" element={<Navigate to="/" replace />} />
