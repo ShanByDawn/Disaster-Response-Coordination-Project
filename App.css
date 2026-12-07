@@ -23,6 +23,16 @@
   display: inline-flex; min-height: 28px; align-items: center; padding: 5px 11px; border: 1px solid #d5e9e7;
   border-radius: 99px; background: #eaf5f3; color: #17666a; font-size: .72rem; font-weight: 750;
 }
+.account-list { display: grid; gap: 12px; padding: 18px; }
+.account-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+}
+.account-card-info { display: grid; gap: 4px; min-width: 0; }
+.account-card-info strong { color: var(--ink); font-size: .88rem; }
+.account-card-info > span { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.account-request { color: #9a5d2f; font-size: .72rem; font-weight: 700; }
+.account-role { flex: 0 0 auto; }
 .workspace { display: grid; min-height: calc(100vh - 76px); grid-template-columns: 248px minmax(0, 1fr); }
 .sidebar {
   position: sticky; top: 76px; display: flex; height: calc(100vh - 76px); flex-direction: column;
@@ -305,6 +315,12 @@
 }
 .linked-report { color: #428184; }
 .task-card-footer .text-button { margin-left: auto; font-size: .71rem; }
+.task-card-actions { display: flex; align-items: center; gap: 8px; }
+.task-assignment { width: 170px; }
+.task-assignment select {
+  width: 100%; min-height: 35px; padding: 6px 8px; border: 1px solid #d8e5e5; border-radius: 9px;
+  background: #fbfdfd; color: #29484d; font-size: .71rem;
+}
 .task-progress { width: 130px; }
 .task-progress select { min-height: 35px; padding: 6px 8px; font-size: .71rem; }
 .inventory-total { display: grid; justify-items: end; gap: 3px; }
@@ -450,7 +466,7 @@
   .filter-row { padding: 0 15px 12px; }
   .report-list,
   .task-list,
-  .inventory-list { padding-inline: 15px; }
+  .inventory-list,
   .report-card { flex-wrap: wrap; gap: 9px; }
   .report-card-main { width: calc(100% - 23px); flex: auto; }
   .report-actions { width: 100%; flex-direction: row; justify-content: flex-end; }
