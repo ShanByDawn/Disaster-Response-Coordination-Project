@@ -60,8 +60,18 @@ function taskReport(task) {
   return typeof task.reportId === "object" ? task.reportId : null;
 }
 
-export default function Tasks({ tasks, reports, volunteers, user, onCreateTask, onUpdateTask, onDeleteTask }) {
+export default function Tasks({
+  tasks,
+  reports,
+  volunteers,
+  user,
+  onCreateTask,
+  onUpdateTask,
+  onDeleteTask,
+  sectionMode,
+}) {
   const isManager = user.role === "Manager";
+  const isVolunteerSection = sectionMode === "volunteer";
   const visibleTasks = [...tasks].sort((a, b) => {
     const order = { "In Progress": 0, Pending: 1, Completed: 2 };
     return order[a.progress] - order[b.progress] || new Date(b.createdAt) - new Date(a.createdAt);
@@ -72,8 +82,12 @@ export default function Tasks({ tasks, reports, volunteers, user, onCreateTask, 
       <div className="page-intro">
         <div>
           <p className="eyebrow">On-the-ground coordination</p>
-          <h1>Volunteer tasks</h1>
-          <p className="intro-copy">Assignments connect response work to the incident that needs it.</p>
+          <h1>{isVolunteerSection ? "My volunteer tasks" : "Manage volunteer tasks"}</h1>
+          <p className="intro-copy">
+            {isVolunteerSection
+              ? "Review your assignments and keep their progress up to date."
+              : "Create assignments and manage response work across the volunteer team."}
+          </p>
         </div>
         <span className="count-badge">{tasks.length} assignments</span>
       </div>
@@ -107,12 +121,34 @@ export default function Tasks({ tasks, reports, volunteers, user, onCreateTask, 
                       <div><h3>{task.taskName}</h3><span className={`status-tag status-tag--${task.progress.toLowerCase().replace(" ", "-")}`}>{task.progress}</span></div>
                     </div>
                     {canUpdate ? (
-                      <label className="task-progress">
-                        <span className="sr-only">Update progress for {task.taskName}</span>
-                        <select value={task.progress} onChange={(event) => onUpdateTask(task._id, { progress: event.target.value })}>
-                          {progressOptions.map((option) => <option key={option}>{option}</option>)}
-                        </select>
-                      </label>
+                        <div className="task-card-actions">
+                          {isManager && (
+                            <label className="task-assignment">
+                              <span className="sr-only">Assign volunteer to {task.taskName}</span>
+                              <select
+                                value={task.assignedVolunteer?._id || task.assignedVolunteer || ""}
+                                onChange={(event) =>
+                                  onUpdateTask(task._id, {
+                                    assignedVolunteer: event.target.value,
+                                  })
+                                }
+                              >
+                                <option value="">No volunteer assigned</option>
+                                {volunteers.map((volunteer) => (
+                                  <option value={volunteer.id} key={volunteer.id}>
+                                    {volunteer.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          <label className="task-progress">
+                            <span className="sr-only">Update progress for {task.taskName}</span>
+                            <select value={task.progress} onChange={(event) => onUpdateTask(task._id, { progress: event.target.value })}>
+                              {progressOptions.map((option) => <option key={option}>{option}</option>)}
+                            </select>
+                          </label>
+                        </div>
                     ) : (
                       <span className="task-assignee">{assignee ? `Assigned to ${assignee.name}` : "Unassigned"}</span>
                     )}
