@@ -33,6 +33,10 @@ export default function Dashboard({
   const openResidentTasks = residentTasks.filter((task) => task.status !== "Resolved").length;
   const supplyUnits = resources.reduce((total, resource) => total + resource.quantity, 0);
   const isManager = user.role === "Manager";
+  const roleLabel =
+    user.requestedRole === "Manager" && user.role !== "Manager"
+      ? "Manager requested"
+      : `Signed in as ${user.role.toLowerCase()}`;
   const taskMetric = user.role === "Resident"
     ? {
         label: "Open help requests",
@@ -61,13 +65,13 @@ export default function Dashboard({
     .slice(0, 4);
   const quickLinks = isManager
     ? [
-        { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review assignments and progress" },
+        { page: "manager-tasks", icon: "▤", title: "Manage volunteer tasks", detail: "Create assignments and review progress" },
         { page: "resident-tasks", icon: "＋", title: "Resident tasks", detail: "Review resident help requests" },
         { page: "resources", icon: "▦", tone: "gold", title: "Supply inventory", detail: "Check tracked community supplies" },
       ]
     : user.role === "Volunteer"
       ? [
-          { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review your assignments and progress" },
+          { page: "volunteer-tasks", icon: "▤", title: "My volunteer tasks", detail: "Review assignments and update progress" },
         ]
       : [
           { page: "resident-tasks", icon: "＋", title: "Resident tasks", detail: "Ask for help and track your requests" },
@@ -161,7 +165,7 @@ export default function Dashboard({
 
           <div className="profile-summary">
             <span className="avatar">{user.name.charAt(0).toUpperCase()}</span>
-            <span><strong>{user.name}</strong><small>Signed in as {user.role.toLowerCase()}</small></span>
+            <span><strong>{user.name}</strong><small>{roleLabel}</small></span>
           </div>
         </aside>
       </div>
