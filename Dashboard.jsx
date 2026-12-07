@@ -25,8 +25,6 @@ export default function Dashboard({
   resources,
   user,
   onNavigate,
-  onRequestManagerAccess,
-  requestingManagerAccess,
 }) {
   // Active totals exclude resolved incidents and completed tasks.
   const activeReports = reports.filter((report) => report.status !== "Resolved");
@@ -34,6 +32,7 @@ export default function Dashboard({
   const openTasks = tasks.filter((task) => task.progress !== "Completed").length;
   const openResidentTasks = residentTasks.filter((task) => task.status !== "Resolved").length;
   const supplyUnits = resources.reduce((total, resource) => total + resource.quantity, 0);
+  const isManager = user.role === "Manager";
   const taskMetric = user.role === "Resident"
     ? {
         label: "Open help requests",
@@ -60,7 +59,7 @@ export default function Dashboard({
   const recentReports = [...reports]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 4);
-  const quickLinks = user.role === "Manager"
+  const quickLinks = isManager
     ? [
         { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review assignments and progress" },
         { page: "resident-tasks", icon: "＋", title: "Resident tasks", detail: "Review resident help requests" },
@@ -138,36 +137,17 @@ export default function Dashboard({
           )}
         </section>
 
-        <aside className="panel response-panel">
-          <p className="eyebrow">Quick access</p>
-          <h2>Keep things moving</h2>
-          <p className="muted-copy">Use the shared workspace to keep response details in one place.</p>
-
-          {user.role === "Resident" && user.managerRequestStatus === "Pending" && (
-            <p className="muted-copy" role="status">
-              Your Manager access request is pending approval by an existing Manager.
-            </p>
-          )}
-          {user.role === "Resident" && user.managerRequestStatus !== "Pending" && (
-            <div className="manager-access-request">
-              <p className="muted-copy">
-                {user.managerRequestStatus === "Rejected"
-                  ? "Your previous Manager access request was not approved. You can submit another request."
-                  : "Already have a Resident account? Request Manager access here; an existing Manager must approve it."}
-              </p>
-              <button
-                className="button button--small"
-                disabled={requestingManagerAccess}
-                onClick={onRequestManagerAccess}
-              >
-                {requestingManagerAccess
-                  ? "Submitting…"
-                  : user.managerRequestStatus === "Rejected"
-                    ? "Request again"
-                    : "Request Manager access"}
-              </button>
-            </div>
-          )}
+        <aside
+          className="panel response-panel"
+          aria-label={isManager ? "Manager workspace" : "Quick access"}
+        >
+          <p className="eyebrow">{isManager ? "Manager workspace" : "Quick access"}</p>
+          <h2>{isManager ? "Coordinate community response" : "Keep things moving"}</h2>
+          <p className="muted-copy">
+            {isManager
+              ? "Manage volunteer tasks, resident help requests, and tracked supplies from one place."
+              : "Use the shared workspace to keep response details in one place."}
+          </p>
 
           {quickLinks.map((link) => (
             <button className="quick-link" key={link.page} onClick={() => onNavigate(link.page)}>
