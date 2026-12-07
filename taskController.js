@@ -50,7 +50,10 @@ async function createTask(req, res) {
 // List tasks with their assigned volunteer and related report details.
 async function getTasks(req, res) {
   try {
-    const tasks = await Task.find()
+    const filters = req.user.role === "Manager"
+      ? {}
+      : { assignedVolunteer: req.user._id };
+    const tasks = await Task.find(filters)
       .populate("assignedVolunteer", "name")
       .populate("reportId", REPORT_FIELDS)
       .sort({ createdAt: -1 });
@@ -69,6 +72,14 @@ async function getTaskById(req, res) {
       .populate("reportId", REPORT_FIELDS);
 
     if (!task) {
+      return res.status(404).json({ success: false, message: "Task not found." });
+    }
+
+    if (
+      req.user.role === "Volunteer" &&
+      String(task.assignedVolunteer?._id || task.assignedVolunteer || "") !==
+        String(req.user._id)
+    ) {
       return res.status(404).json({ success: false, message: "Task not found." });
     }
 
@@ -104,7 +115,10 @@ async function updateTask(req, res) {
 
       for (const field of MANAGER_EDITABLE_FIELDS) {
         if (req.body[field] !== undefined) {
-          task[field] = req.body[field];
+          task[field] =
+            field === "assignedVolunteer" && req.body[field] === ""
+              ? undefined
+              : req.body[field];
         }
       }
 
