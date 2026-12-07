@@ -5,11 +5,6 @@ const formatDate = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-const quickLinks = [
-  { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review assignments and progress" },
-  { page: "resources", icon: "▦", tone: "gold", title: "Supply inventory", detail: "Check tracked community supplies" },
-];
-
 function Metric({ label, value, detail, symbol, tone }) {
   return (
     <article className={`metric-card metric-card--${tone}`}>
@@ -23,15 +18,40 @@ function Metric({ label, value, detail, symbol, tone }) {
   );
 }
 
-export default function Dashboard({ reports, tasks, resources, user, onNavigate }) {
+export default function Dashboard({
+  reports,
+  tasks,
+  residentTasks,
+  resources,
+  user,
+  onNavigate,
+  onRequestManagerAccess,
+  requestingManagerAccess,
+}) {
   // Active totals exclude resolved incidents and completed tasks.
   const activeReports = reports.filter((report) => report.status !== "Resolved");
   const urgentReports = activeReports.filter((report) => report.severity === "High").length;
   const openTasks = tasks.filter((task) => task.progress !== "Completed").length;
+  const openResidentTasks = residentTasks.filter((task) => task.status !== "Resolved").length;
   const supplyUnits = resources.reduce((total, resource) => total + resource.quantity, 0);
+  const taskMetric = user.role === "Resident"
+    ? {
+        label: "Open help requests",
+        value: openResidentTasks,
+        detail: `${residentTasks.length} requests submitted`,
+        symbol: "＋",
+        tone: "gold",
+      }
+    : {
+        label: "Open volunteer tasks",
+        value: openTasks,
+        detail: `${tasks.length - openTasks} completed`,
+        symbol: "▤",
+        tone: "gold",
+      };
   const metrics = [
     { label: "Active incidents", value: activeReports.length, detail: `${urgentReports} marked high priority`, symbol: "◎", tone: "coral" },
-    { label: "Open volunteer tasks", value: openTasks, detail: `${tasks.length - openTasks} completed`, symbol: "▤", tone: "gold" },
+    taskMetric,
     { label: "Supply units tracked", value: supplyUnits.toLocaleString(), detail: `${resources.length} inventory records`, symbol: "▦", tone: "blue" },
     { label: "Reports received", value: reports.length, detail: "Across all incident types", symbol: "↗", tone: "green" },
   ];
@@ -40,6 +60,20 @@ export default function Dashboard({ reports, tasks, resources, user, onNavigate 
   const recentReports = [...reports]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 4);
+  const quickLinks = user.role === "Manager"
+    ? [
+        { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review assignments and progress" },
+        { page: "resident-tasks", icon: "＋", title: "Resident tasks", detail: "Review resident help requests" },
+        { page: "resources", icon: "▦", tone: "gold", title: "Supply inventory", detail: "Check tracked community supplies" },
+      ]
+    : user.role === "Volunteer"
+      ? [
+          { page: "tasks", icon: "▤", title: "Volunteer tasks", detail: "Review your assignments and progress" },
+        ]
+      : [
+          { page: "resident-tasks", icon: "＋", title: "Resident tasks", detail: "Ask for help and track your requests" },
+          { page: "reports", icon: "◎", title: "Incident reports", detail: "Report a community problem" },
+        ];
 
   return (
     <section>
@@ -108,6 +142,32 @@ export default function Dashboard({ reports, tasks, resources, user, onNavigate 
           <p className="eyebrow">Quick access</p>
           <h2>Keep things moving</h2>
           <p className="muted-copy">Use the shared workspace to keep response details in one place.</p>
+
+          {user.role === "Resident" && user.managerRequestStatus === "Pending" && (
+            <p className="muted-copy" role="status">
+              Your Manager access request is pending approval by an existing Manager.
+            </p>
+          )}
+          {user.role === "Resident" && user.managerRequestStatus !== "Pending" && (
+            <div className="manager-access-request">
+              <p className="muted-copy">
+                {user.managerRequestStatus === "Rejected"
+                  ? "Your previous Manager access request was not approved. You can submit another request."
+                  : "Already have a Resident account? Request Manager access here; an existing Manager must approve it."}
+              </p>
+              <button
+                className="button button--small"
+                disabled={requestingManagerAccess}
+                onClick={onRequestManagerAccess}
+              >
+                {requestingManagerAccess
+                  ? "Submitting…"
+                  : user.managerRequestStatus === "Rejected"
+                    ? "Request again"
+                    : "Request Manager access"}
+              </button>
+            </div>
+          )}
 
           {quickLinks.map((link) => (
             <button className="quick-link" key={link.page} onClick={() => onNavigate(link.page)}>
