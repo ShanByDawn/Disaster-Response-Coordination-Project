@@ -2,7 +2,13 @@ import { useState } from "react";
 import { apiRequest } from "./api.js";
 
 export default function Register({ onAuthenticated, onChangeMode }) {
-  const [form, setForm] = useState({ name: "", email: "", password: "", role: "Resident" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "Resident",
+    managerRegistrationCode: "",
+  });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,7 +49,7 @@ export default function Register({ onAuthenticated, onChangeMode }) {
         <form className="auth-card" onSubmit={submit}>
           <p className="eyebrow">Get started</p>
           <h2>Create your account</h2>
-          <p className="auth-subtitle">Choose the account type that fits how you’ll use the project.</p>
+          <p className="auth-subtitle">Choose an account type. Manager registration requires an approved email and a code from the project owner.</p>
           {error && <div className="form-alert" role="alert">{error}</div>}
           <label className="field">
             <span>Full name</span>
@@ -58,9 +64,23 @@ export default function Register({ onAuthenticated, onChangeMode }) {
             <select name="role" value={form.role} onChange={updateField}>
               <option value="Resident">Resident</option>
               <option value="Volunteer">Volunteer</option>
-              <option value="Manager">Manager (requires approval)</option>
+              <option value="Manager">Manager</option>
             </select>
           </label>
+          {form.role === "Manager" && (
+            <label className="field">
+              <span>Manager registration code</span>
+              <input
+                name="managerRegistrationCode"
+                type="password"
+                autoComplete="off"
+                value={form.managerRegistrationCode}
+                onChange={updateField}
+                required
+              />
+              <small className="field-hint">Use the code provided by the project owner.</small>
+            </label>
+          )}
           <label className="field">
             <span>Password</span>
             <input name="password" type="password" autoComplete="new-password" value={form.password} onChange={updateField} required minLength={8} />
