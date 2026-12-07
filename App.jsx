@@ -33,11 +33,11 @@ const navigationByRole = {
   ],
   Volunteer: [
     ...sharedNavigation,
-    { id: "tasks", path: "/tasks", label: "Volunteer tasks", symbol: "▤" },
+    { id: "volunteer-tasks", path: "/volunteer-tasks", label: "My volunteer tasks", symbol: "▤" },
   ],
   Manager: [
     ...sharedNavigation,
-    { id: "tasks", path: "/tasks", label: "Volunteer tasks", symbol: "▤" },
+    { id: "manager-tasks", path: "/manager-tasks", label: "Manage volunteer tasks", symbol: "▤" },
     { id: "resident-tasks", path: "/resident-tasks", label: "Resident tasks", symbol: "＋" },
     { id: "resources", path: "/resources", label: "Supplies", symbol: "▦" },
   ],
@@ -262,6 +262,10 @@ export default function App() {
     onDeleteResource: (id) =>
       sendMutation(`/resources/${id}`, "DELETE", undefined, "Supply record removed."),
   };
+  const roleLabel =
+    user.requestedRole === "Manager" && user.role !== "Manager"
+      ? "Manager requested"
+      : user.role;
   const visibleNavigation = navigationByRole[user.role] || sharedNavigation;
 
   function navigateTo(page) {
@@ -280,7 +284,7 @@ export default function App() {
         </Link>
         <div className="account-area">
           <span className="account-name">{user.name}</span>
-          <span className="role-pill">{user.role}</span>
+          <span className="role-pill">{roleLabel}</span>
           <button className="button button--quiet button--small" onClick={handleLogout}>
             Sign out
           </button>
@@ -342,8 +346,25 @@ export default function App() {
               <Route
                 path="/tasks"
                 element={
-                  user.role === "Volunteer" || user.role === "Manager"
-                    ? <Tasks {...pageProps} />
+                  <Navigate
+                    to={user.role === "Manager" ? "/manager-tasks" : "/volunteer-tasks"}
+                    replace
+                  />
+                }
+              />
+              <Route
+                path="/manager-tasks"
+                element={
+                  user.role === "Manager"
+                    ? <Tasks {...pageProps} sectionMode="manager" />
+                    : <Navigate to="/" replace />
+                }
+              />
+              <Route
+                path="/volunteer-tasks"
+                element={
+                  user.role === "Volunteer"
+                    ? <Tasks {...pageProps} sectionMode="volunteer" />
                     : <Navigate to="/" replace />
                 }
               />
