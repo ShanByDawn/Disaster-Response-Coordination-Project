@@ -11,11 +11,9 @@ export default function Login({ onAuthenticated, onChangeMode }) {
     setSubmitting(true);
 
     try {
-      // Get the email and password from the form.
-      const credentials = Object.fromEntries(new FormData(event.currentTarget));
       onAuthenticated(await apiRequest("/auth/login", {
         method: "POST",
-        body: credentials,
+        body: Object.fromEntries(new FormData(event.currentTarget)),
       }));
     } catch (requestError) {
       setError(requestError.message);
@@ -36,10 +34,10 @@ export default function Login({ onAuthenticated, onChangeMode }) {
         <div className="auth-aside-footer">Prepared together · Respondly</div>
       </section>
       <section className="auth-content">
-        <form className="auth-card" onSubmit={submit}>
+        <form className="auth-card" autoComplete="on" onSubmit={submit}>
           <p className="eyebrow">Welcome back</p>
           <h2>Sign in to Respondly</h2>
-          <p className="auth-subtitle">Access your community response workspace.</p>
+          <p className="auth-subtitle">Access your workspace.</p>
           {error && <div className="form-alert" role="alert">{error}</div>}
           <label className="field">
             <span>Email address</span>
