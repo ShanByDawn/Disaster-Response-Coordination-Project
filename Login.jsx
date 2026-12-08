@@ -43,7 +43,7 @@ export default function Login({ onAuthenticated, onChangeMode }) {
           {error && <div className="form-alert" role="alert">{error}</div>}
           <label className="field">
             <span>Email address</span>
-            <input name="email" type="email" autoComplete="email" required />
+            <input name="email" type="email" autoComplete="username" required />
           </label>
           <label className="field">
             <span>Password</span>
