@@ -11,7 +11,19 @@ const taskRoutes = require("./routes/taskRoutes");
 const app = express();
 
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  origin(origin, callback) {
+    const configuredOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+    const isLocalDevelopmentOrigin =
+      /^http:\/\/localhost:517[0-9]$/.test(origin || "") ||
+      /^http:\/\/127\.0\.0\.1:517[0-9]$/.test(origin || "");
+
+    if (!origin || origin === configuredOrigin || isLocalDevelopmentOrigin) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error("Origin is not allowed by CORS."));
+  },
 }));
 app.use(express.json({ limit: "20kb" }));
 app.use((req, res, next) => {
@@ -20,7 +32,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/reports", reportRoutes);
