@@ -18,7 +18,8 @@ You need Node.js 20.19 or newer, npm, and a MongoDB instance.
    ```
 
 2. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI` to your
-   MongoDB connection string and replace `JWT_SECRET` with a long random value.
+   MongoDB connection string, replace `JWT_SECRET` with a long random value,
+   and set `PROJECT_OWNER_EMAIL` to the email address that will manage accounts.
 3. Start both the Express API and Vite frontend:
 
    ```powershell
@@ -29,32 +30,40 @@ You need Node.js 20.19 or newer, npm, and a MongoDB instance.
    `http://localhost:5173`). The API is at `http://localhost:5000`; its health
    check is `http://localhost:5000/api/health`.
 
-New accounts can register as residents, volunteers, or request Manager access.
-Manager requests create Resident accounts with limited permissions until an
-existing Manager approves them from the **Manager requests** page. After
-approval, the new Manager should sign out and back in to load their updated
-permissions. To bootstrap the first Manager for a local class demo, register
-normally, then change that user's `role` field to `Manager` in the local MongoDB
-`users` collection using MongoDB Compass.
+New accounts can register as Residents, Volunteers, or request Manager access.
+Manager requests start with Resident permissions. After registering with the
+configured `PROJECT_OWNER_EMAIL`, the project owner can sign in and use
+**Manage accounts** to approve requests and assign roles. The owner account is
+identified by its configured email and can manage accounts regardless of its
+current role. After changing `PROJECT_OWNER_EMAIL`, sign out and back in to
+refresh the owner controls.
+
+The sign-in and registration forms support browser password-manager autofill.
+When your browser offers to save a login, choose that option to use its saved
+account suggestions later. Respondly does not store or recover plaintext
+passwords for existing accounts.
 
 ## Features
 
 ### Accounts and response coordination
 
 1. **User accounts and access levels**  
-   Register, sign in, and sign out as a Resident, Volunteer, or Manager.
-   Manager access requires approval from an existing Manager. Passwords are
-   hashed, and API routes enforce role permissions.
+   Register, sign in, and sign out as a Resident or Volunteer, or request
+   Manager access for owner approval.
+   Passwords are hashed, and API routes enforce role permissions.
 
 2. **Incident reporting**  
    Residents and volunteers can report an incident type, location, priority,
    title, and description. Managers can update report status. Reports are saved
-   in MongoDB and can be linked to tasks. This demo does not contact emergency
-   services.
+   in MongoDB and can be linked to volunteer tasks. Residents can also submit
+   and track their own help requests under **Resident tasks**; Managers can
+   review all resident requests and update their status. This demo does not
+   contact emergency services.
 
 3. **Volunteer task management**  
    Managers create tasks, link them to incidents, and optionally assign
-   volunteers. Assigned volunteers can update task progress.
+   volunteers. Volunteers see their own assignments and can update task
+   progress. Managers can access both Volunteer tasks and Resident tasks.
 
 ### Operations and overview
 
@@ -84,15 +93,14 @@ normally, then change that user's `role` field to `Manager` in the local MongoDB
 ## API development tools
 
 - **Axios** sends frontend requests to the Express API from `frontend/src/api.js`.
-- **CORS** allows the configured frontend origin to access the API.
-- **Postman** can be used to manually test API endpoints. Start with
-  `GET http://localhost:5000/api/health`; protected endpoints need a bearer
-  token from registration or sign-in.
+- **CORS** allows the configured frontend origin and HTTP loopback origins
+  (`localhost`, `127.0.0.1`, and `::1`) to access the API, including Vite's
+  fallback ports.
 
 ## Checks
 
-Run the frontend lint check, backend role-middleware unit tests, and production
-build from the project folder:
+Run the frontend lint check, backend tests, and production build from the
+project folder:
 
 ```powershell
 npm run lint
@@ -100,11 +108,12 @@ npm test
 npm run build
 ```
 
-The test command covers server-side role gates and Manager registration
-approval. Before presenting, also
-manually verify registration, sign-in, incident submission, manager status
-updates, assigned volunteer task progress, and supply count changes against
-your own local MongoDB data.
+The tests cover server-side role gates, owner-only account management,
+Manager registration approval, and database model validation. Before
+presenting, also manually verify
+registration, sign-in, incident submission, resident help requests, Manager
+status updates, assigned volunteer task progress, and supply count changes
+against your own local MongoDB data.
 
 ## Project layout
 
