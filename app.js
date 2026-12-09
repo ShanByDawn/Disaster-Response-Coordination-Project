@@ -13,9 +13,18 @@ const app = express();
 app.use(cors({
   origin(origin, callback) {
     const configuredOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-    const isLocalDevelopmentOrigin =
-      /^http:\/\/localhost:517[0-9]$/.test(origin || "") ||
-      /^http:\/\/127\.0\.0\.1:517[0-9]$/.test(origin || "");
+    let isLocalDevelopmentOrigin = false;
+
+    if (origin) {
+      try {
+        const url = new URL(origin);
+        isLocalDevelopmentOrigin =
+          url.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      } catch {
+        isLocalDevelopmentOrigin = false;
+      }
+    }
 
     if (!origin || origin === configuredOrigin || isLocalDevelopmentOrigin) {
       callback(null, true);
